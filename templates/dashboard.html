@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block title %}Личный кабинет - Четыреста Сыра{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="display-5">Добро пожаловать, {{ current_user.firstname }} {{ current_user.lastname }}!</h1>
+            <p class="lead">Ваша роль: <span class="badge bg-danger">{{ current_user.role_name }}</span></p>
+            <hr>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Боковое меню навигации -->
+        <div class="col-md-3">
+            <div class="list-group">
+                {% if current_user.role_name == 'Администратор' %}
+                    <a href="{{ url_for('admin_menu') }}" class="list-group-item list-group-item-action">Управление меню</a>
+                    <a href="{{ url_for('admin_ingredients') }}" class="list-group-item list-group-item-action">Управление ингредиентами</a>
+                    <a href="{{ url_for('operator_orders') }}" class="list-group-item list-group-item-action">Все заказы</a>
+                    <a href="{{ url_for('admin_dashboard') }}" class="list-group-item list-group-item-action active">Панель администратора</a>
+                {% elif current_user.role_name == 'Оператор-менеджер' %}
+                    <a href="{{ url_for('operator_orders') }}" class="list-group-item list-group-item-action">Все заказы</a>
+                    <a href="{{ url_for('operator_order_new') }}" class="list-group-item list-group-item-action">Создать заказ</a>
+                    <a href="{{ url_for('operator_dashboard') }}" class="list-group-item list-group-item-action active">Панель оператора</a>
+                {% elif current_user.role_name == 'Повар' %}
+                    <a href="{{ url_for('cook_dashboard') }}" class="list-group-item list-group-item-action active">Кухня</a>
+                {% elif current_user.role_name == 'Курьер' %}
+                    <a href="{{ url_for('courier_dashboard') }}" class="list-group-item list-group-item-action active">Мои доставки</a>
+                {% elif current_user.role_name == 'Клиент' %}
+                    <a href="{{ url_for('client_dashboard') }}" class="list-group-item list-group-item-action active">Мои заказы</a>
+                    <a href="{{ url_for('index') }}" class="list-group-item list-group-item-action">Меню</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Основное содержимое дашборда -->
+        <div class="col-md-9">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">Информационная панель</h4>
+                </div>
+                <div class="card-body">
+                    {% if current_user.role_name == 'Администратор' %}
+                        <h5>Статистика</h5>
+                        <p>Здесь можно разместить сводку по заказам, остаткам и т.д.</p>
+                        <div class="row">
+                            <div class="col-sm-4">
+                                <div class="card text-white bg-primary mb-3">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Заказов сегодня</h5>
+                                        <p class="card-text display-6">12</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-sm-4">
+                                <div class="card text-white bg-success mb-3">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Выручка</h5>
+                                        <p class="card-text display-6">5 230 ₽</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-sm-4">
+                                <div class="card text-white bg-warning mb-3">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Новых клиентов</h5>
+                                        <p class="card-text display-6">3</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    {% elif current_user.role_name == 'Оператор-менеджер' %}
+                        <h5>Последние заказы</h5>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>№ заказа</th>
+                                    <th>Клиент</th>
+                                    <th>Сумма</th>
+                                    <th>Статус</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                <tr>
+                                    <td>{{ order.ordernumber }}</td>
+                                    <td>{{ order.clientname or order.user.lastname }}</td>
+                                    <td>{{ order.totalamount }} ₽</td>
+                                    <td>{{ order.status.title }}</td>
+                                    <td>
+                                        <a href="{{ url_for('operator_order_edit', id=order.idorder) }}" class="btn btn-sm btn-outline-primary">✎</a>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="5">Нет заказов</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+
+                    {% elif current_user.role_name == 'Повар' %}
+                        <h5>Очередь заказов</h5>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>№ заказа</th>
+                                    <th>Состав</th>
+                                    <th>Время</th>
+                                    <th>Статус</th>
+                                    <th>Действие</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                <tr>
+                                    <td>{{ order.ordernumber }}</td>
+                                    <td>
+                                        <ul class="list-unstyled mb-0">
+                                        {% for item in order.items %}
+                                            <li>{{ item.menu_item.title }} x {{ item.quantity }}</li>
+                                        {% endfor %}
+                                        </ul>
+                                    </td>
+                                    <td>{{ order.orderdate.strftime('%H:%M') }}</td>
+                                    <td>{{ order.status.title }}</td>
+                                    <td>
+                                        {% if order.idorderstatus == 1 %}
+                                        <form action="{{ url_for('order_change_status', id=order.idorder) }}" method="post">
+                                            <input type="hidden" name="status_id" value="2">
+                                            <button type="submit" class="btn btn-warning btn-sm">Готовить</button>
+                                        </form>
+                                        {% elif order.idorderstatus == 2 %}
+                                        <form action="{{ url_for('order_change_status', id=order.idorder) }}" method="post">
+                                            <input type="hidden" name="status_id" value="3">
+                                            <button type="submit" class="btn btn-success btn-sm">Готово</button>
+                                        </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="5">Нет заказов</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+
+                    {% elif current_user.role_name == 'Курьер' %}
+                        <h5>Мои доставки</h5>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>№ заказа</th>
+                                    <th>Адрес</th>
+                                    <th>Клиент</th>
+                                    <th>Сумма</th>
+                                    <th>Статус</th>
+                                    <th>Действие</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                <tr>
+                                    <td>{{ order.ordernumber }}</td>
+                                    <td>{{ order.deliveryaddress or 'Самовывоз' }}</td>
+                                    <td>{{ order.clientname or order.user.lastname }}</td>
+                                    <td>{{ order.totalamount }} ₽</td>
+                                    <td>{{ order.status.title }}</td>
+                                    <td>
+                                        {% if order.idorderstatus == 3 %}
+                                        <form action="{{ url_for('order_change_status', id=order.idorder) }}" method="post">
+                                            <input type="hidden" name="status_id" value="4">
+                                            <button type="submit" class="btn btn-primary btn-sm">Взять</button>
+                                        </form>
+                                        {% elif order.idorderstatus == 4 %}
+                                        <form action="{{ url_for('order_change_status', id=order.idorder) }}" method="post">
+                                            <input type="hidden" name="status_id" value="5">
+                                            <button type="submit" class="btn btn-success btn-sm">Доставлен</button>
+                                        </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="6">Нет назначенных доставок</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+
+                    {% elif current_user.role_name == 'Клиент' %}
+                        <h5>Мои последние заказы</h5>
+                        {% if orders %}
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>№ заказа</th>
+                                        <th>Дата</th>
+                                        <th>Сумма</th>
+                                        <th>Статус</th>
+                                        <th>Детали</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in orders %}
+                                    <tr>
+                                        <td>{{ order.ordernumber }}</td>
+                                        <td>{{ order.orderdate.strftime('%d.%m.%Y %H:%M') }}</td>
+                                        <td>{{ order.totalamount }} ₽</td>
+                                        <td>
+                                            {% if order.status %}
+                                                <span class="badge 
+                                                    {% if order.status.title == 'Доставлен' %}bg-success
+                                                    {% elif order.status.title == 'Отменён' %}bg-secondary
+                                                    {% elif order.status.title == 'Готовится' %}bg-warning text-dark
+                                                    {% else %}bg-info{% endif %}">
+                                                    {{ order.status.title }}
+                                                </span>
+                                            {% else %}
+                                                Неизвестно
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#orderModal{{ order.idorder }}">
+                                                Состав
+                                            </button>
+                                            <!-- Модальное окно с составом заказа -->
+                                            <div class="modal fade" id="orderModal{{ order.idorder }}" tabindex="-1" aria-labelledby="orderModalLabel{{ order.idorder }}" aria-hidden="true">
+                                                <div class="modal-dialog">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header">
+                                                            <h5 class="modal-title" id="orderModalLabel{{ order.idorder }}">Заказ {{ order.ordernumber }}</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                                                        </div>
+                                                        <div class="modal-body">
+                                                            <table class="table table-sm">
+                                                                <thead>
+                                                                    <tr>
+                                                                        <th>Блюдо</th>
+                                                                        <th>Кол-во</th>
+                                                                        <th>Цена</th>
+                                                                        <th>Сумма</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                    {% for item in order.items %}
+                                                                    <tr>
+                                                                        <td>{{ item.menu_item.title }}</td>
+                                                                        <td>{{ item.quantity }}</td>
+                                                                        <td>{{ item.priceatorder }} ₽</td>
+                                                                        <td>{{ item.quantity * item.priceatorder }} ₽</td>
+                                                                    </tr>
+                                                                    {% endfor %}
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        {% else %}
+                            <p class="text-muted">У вас пока нет заказов.</p>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

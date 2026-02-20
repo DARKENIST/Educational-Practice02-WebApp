@@ -1,0 +1,12 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python: App",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "C:\\Users\\User\\Desktop\\Учёба\\Практика 2026\\УП.02\\Program",
+            "console": "integratedTerminal"
+        }
+    ]
+}

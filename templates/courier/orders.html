@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Мои доставки</h2>
+<table class="table">
+    <thead>
+        <tr>
+            <th>№ заказа</th>
+            <th>Адрес</th>
+            <th>Клиент</th>
+            <th>Сумма</th>
+            <th>Статус</th>
+            <th>Действие</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for order in orders %}
+        <tr>
+            <td>{{ order.ordernumber }}</td>
+            <td>{{ order.deliveryaddress or 'Самовывоз' }}</td>
+            <td>{{ order.clientname or order.user.lastname }}</td>
+            <td>{{ order.totalamount }} ₽</td>
+            <td>{{ order.status.title }}</td>
+            <td>
+                {% if order.idorderstatus == 3 %}
+                <form action="{{ url_for('order_change_status', id=order.idorder) }}" method="post">
+                    <input type="hidden" name="status_id" value="4">
+                    <button type="submit" class="btn btn-primary">Взять в доставку</button>
+                </form>
+                {% elif order.idorderstatus == 4 %}
+                <form action="{{ url_for('order_change_status', id=order.idorder) }}" method="post">
+                    <input type="hidden" name="status_id" value="5">
+                    <button type="submit" class="btn btn-success">Доставлен</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

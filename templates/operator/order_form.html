@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="container">
+    <h2>{{ title }}</h2>
+    <form method="POST" id="orderForm" novalidate>
+        {{ form.hidden_tag() }}
+
+        <!-- Основные данные заказа -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    {{ form.client_name.label(class="form-label") }}
+                    {{ form.client_name(class="form-control") }}
+                    {% for error in form.client_name.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    {{ form.client_phone.label(class="form-label") }}
+                    {{ form.client_phone(class="form-control") }}
+                    {% for error in form.client_phone.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            {{ form.delivery_address.label(class="form-label") }}
+            {{ form.delivery_address(class="form-control", rows=2) }}
+            {% for error in form.delivery_address.errors %}
+                <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+            <small class="text-muted">Для самовывоза оставьте поле пустым</small>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4">
+                <div class="mb-3">
+                    {{ form.id_payment_method.label(class="form-label") }}
+                    {{ form.id_payment_method(class="form-select") }}
+                    {% for error in form.id_payment_method.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="mb-3">
+                    {{ form.id_order_status.label(class="form-label") }}
+                    {{ form.id_order_status(class="form-select") }}
+                    {% for error in form.id_order_status.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="mb-3">
+                    {{ form.id_pickup_point.label(class="form-label") }}
+                    {{ form.id_pickup_point(class="form-select") }}
+                    {% for error in form.id_pickup_point.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            {{ form.id_courier.label(class="form-label") }}
+            {{ form.id_courier(class="form-select") }}
+            {% for error in form.id_courier.errors %}
+                <div class="text-danger">{{ error }}</div>
+            {% endfor %}
+        </div>
+
+        <hr>
+        <h5>Позиции заказа</h5>
+        <div id="order-items-container">
+            <!-- Сюда будут добавляться строки позиций -->
+            {% if items %}
+                {% for item in items %}
+                <div class="row mb-2 item-row">
+                    <div class="col-md-5">
+                        <select name="menu_item_id[]" class="form-select" required>
+                            <option value="">-- Выберите блюдо --</option>
+                            {% for mi in menu_items %}
+                                <option value="{{ mi.idmenuitem }}" {% if mi.idmenuitem == item.idmenuitem %}selected{% endif %}>{{ mi.title }} ({{ mi.cost }} ₽)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="number" name="quantity[]" class="form-control" value="{{ item.quantity }}" min="1" required>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.item-row').remove()">Удалить</button>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <!-- По умолчанию одна пустая строка для нового заказа -->
+                <div class="row mb-2 item-row">
+                    <div class="col-md-5">
+                        <select name="menu_item_id[]" class="form-select" required>
+                            <option value="">-- Выберите блюдо --</option>
+                            {% for mi in menu_items %}
+                                <option value="{{ mi.idmenuitem }}">{{ mi.title }} ({{ mi.cost }} ₽)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="number" name="quantity[]" class="form-control" value="1" min="1" required>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.item-row').remove()">Удалить</button>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <button type="button" class="btn btn-secondary mb-3" onclick="addItemRow()">➕ Добавить позицию</button>
+
+        <div>
+            <button type="submit" class="btn btn-primary">Сохранить заказ</button>
+            <a href="{{ url_for('operator_orders') }}" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
+</div>
+
+<!-- JavaScript для динамического добавления строк -->
+<script>
+function addItemRow() {
+    const container = document.getElementById('order-items-container');
+    const row = document.createElement('div');
+    row.className = 'row mb-2 item-row';
+    row.innerHTML = `
+        <div class="col-md-5">
+            <select name="menu_item_id[]" class="form-select" required>
+                <option value="">-- Выберите блюдо --</option>
+                {% for mi in menu_items %}
+                <option value="{{ mi.idmenuitem }}">{{ mi.title }} ({{ mi.cost }} ₽)</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <input type="number" name="quantity[]" class="form-control" value="1" min="1" required>
+        </div>
+        <div class="col-md-2">
+            <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.item-row').remove()">Удалить</button>
+        </div>
+    `;
+    container.appendChild(row);
+}
+</script>
+{% endblock %}

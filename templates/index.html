@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Главная - Четыреста Сыра{% endblock %}
+
+{% block content %}
+<div class="hero-section" style="background-image: url('{{ url_for('static', filename='images/pizza-hero.jpg') }}');">
+    <div class="hero-overlay">
+        <div class="container">
+            <div class="row">
+                <div class="col-12 text-center text-white">
+                    <h1 class="display-4 fw-bold">Четыреста Сыра</h1>
+                    <p class="lead">Вкуснейшая пицца с доставкой на дом</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if categories %}
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-md-6 offset-md-3">
+            <select class="form-select" id="categoryFilter">
+                <option value="all">Все категории</option>
+                {% for cat in categories %}
+                <option value="{{ cat.idcategory }}">{{ cat.title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="container mb-5">
+    <div class="row row-cols-1 row-cols-md-3 g-4" id="menuItems">
+        {% for item in items %}
+        <div class="col" data-category="{{ item.idcategory }}">
+            <div class="card h-100 shadow-sm border-0">
+                <img src="{{ url_for('static', filename='images/pizza-placeholder.jpg') }}" class="card-img-top" alt="{{ item.title }}">
+                <div class="card-body">
+                    <h5 class="card-title">{{ item.title }}</h5>
+                    <p class="card-text text-muted">{{ item.description or 'Без описания' }}</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="h5 text-danger">{{ item.cost }} ₽</span>
+                        <form action="{{ url_for('add_to_cart', item_id=item.idmenuitem) }}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">В корзину</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12 text-center">
+            <p class="text-muted">Меню временно недоступно. Загляните позже!</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const filter = document.getElementById('categoryFilter');
+        if (filter) {
+            filter.addEventListener('change', function() {
+                const catId = this.value;
+                const items = document.querySelectorAll('#menuItems .col');
+                items.forEach(item => {
+                    if (catId === 'all' || item.dataset.category === catId) {
+                        item.style.display = '';
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

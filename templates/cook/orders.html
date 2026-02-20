@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Кухня: очередь заказов</h2>
+<table class="table">
+    <thead>
+        <tr>
+            <th>№ заказа</th>
+            <th>Состав</th>
+            <th>Время заказа</th>
+            <th>Статус</th>
+            <th>Действие</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for order in orders %}
+        <tr>
+            <td>{{ order.ordernumber }}</td>
+            <td>
+                <ul>
+                {% for item in order.items %}
+                    <li>{{ item.menu_item.title }} x {{ item.quantity }}</li>
+                {% endfor %}
+                </ul>
+            </td>
+            <td>{{ order.orderdate.strftime('%H:%M') }}</td>
+            <td>{{ order.status.title }}</td>
+            <td>
+                {% if order.idorderstatus == 1 %}
+                <form action="{{ url_for('order_change_status', id=order.idorder) }}" method="post">
+                    <input type="hidden" name="status_id" value="2">
+                    <button type="submit" class="btn btn-warning">Начать готовить</button>
+                </form>
+                {% elif order.idorderstatus == 2 %}
+                <form action="{{ url_for('order_change_status', id=order.idorder) }}" method="post">
+                    <input type="hidden" name="status_id" value="3">
+                    <button type="submit" class="btn btn-success">Завершить</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
